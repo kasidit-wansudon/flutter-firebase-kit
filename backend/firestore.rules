@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Public to every member, so there is no e-mail address in it. That one
+    // stays in Firebase Auth.
+    match /users/{uid} {
+      allow get: if signedIn();
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt'])
+        && isText(request.resource.data.displayName, 1, 60)
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Written once, then only deleted. There is no `allow update`.
+    match /posts/{postId} {
+      allow get: if signedIn();
+      // Without a limit one request could read, and bill, the whole collection.
+      allow list: if signedIn() && request.query.limit <= 50;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['authorId', 'title', 'content', 'images', 'createdAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && isText(request.resource.data.title, 1, 120)
+        && isText(request.resource.data.content, 0, 5000)
+        && request.resource.data.createdAt == request.time
+        && ownPictures(request.resource.data.images, postId);
+      allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isText(value, shortest, longest) {
+      return value is string && value.size() >= shortest && value.size() <= longest;
+    }
+
+    // Rules have no loops, so four pictures are four lines.
+    function ownPictures(images, postId) {
+      return images is list && images.size() <= 4
+        && (images.size() < 1 || ownPicture(images[0], postId))
+        && (images.size() < 2 || ownPicture(images[1], postId))
+        && (images.size() < 3 || ownPicture(images[2], postId))
+        && (images.size() < 4 || ownPicture(images[3], postId));
+    }
+
+    // Otherwise a post could point at a file that somebody else can exchange.
+    function ownPicture(path, postId) {
+      return path is string
+        && path.matches('posts/' + request.auth.uid + '/' + postId + '/[0-9]');
+    }
+  }
+}

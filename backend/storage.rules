@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /posts/{uid}/{postId}/{number} {
+      allow get: if request.auth != null;
+      // A picture cannot be exchanged after people have seen it. `create` alone
+      // should mean that, but the emulator allows overwriting with it, so the
+      // rule says `resource == null` as well.
+      allow create: if request.auth != null
+        && resource == null
+        && request.auth.uid == uid
+        && number.matches('[0-9]')
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
