@@ -46,8 +46,8 @@ const stored = () =>
 
 test('a member writes posts in his own name only', async () => {
   await assertSucceeds(write(ann));
-  await assertFails(write(bob, {}, 'p2'));
-  await assertFails(write(stranger, {}, 'p3'));
+  await assertFails(write(bob, { images: [] }, 'p2'));
+  await assertFails(write(stranger, { images: [] }, 'p3'));
 });
 
 test('a post has the agreed form', async () => {
@@ -138,6 +138,7 @@ test('pictures: own folder, real type, limited size, never exchanged', async () 
   await assertSucceeds(getBytes(at(bob, 'posts/ann/p1/0')));
   await assertFails(getBytes(at(stranger, 'posts/ann/p1/0')));
   await assertFails(listAll(at(bob, 'posts/ann')));
+  await assertFails(listAll(at(bob, 'posts/ann/p1')));
   await assertFails(deleteObject(at(bob, 'posts/ann/p1/0')));
   await assertSucceeds(deleteObject(at(ann, 'posts/ann/p1/0')));
 });
