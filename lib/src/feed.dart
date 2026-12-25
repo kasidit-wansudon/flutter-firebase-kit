@@ -82,18 +82,24 @@ class FeedState {
 }
 
 class Feed extends Notifier<FeedState> {
+  bool _isLive = false;
+
   @override
   FeedState build() {
     // Another member, another feed: all of this starts anew.
     final posts = ref.watch(postsProvider);
     if (posts == null) return const FeedState(null);
+    _isLive = true;
     final live = posts.newest().listen(
       (page) => state = FeedState(
         (state.pages ?? const FeedPages()).withLive(page),
         isLoading: state.isLoading,
       ),
       // Firestore ends the stream after an error; `retry` opens a new one.
-      onError: (Object error) => state = FeedState(state.pages, problem: error),
+      onError: (Object error) {
+        _isLive = false;
+        state = FeedState(state.pages, problem: error);
+      },
     );
     ref.onDispose(live.cancel);
     return const FeedState(null);
@@ -124,7 +130,9 @@ class Feed extends Notifier<FeedState> {
     }
   }
 
-  void retry() => ref.invalidateSelf();
+  /// Only the page that failed, if the rest of the feed is fine.
+  void retry() =>
+      _isLive && state.pages != null ? loadMore() : ref.invalidateSelf();
 }
 
 final feedProvider = NotifierProvider.autoDispose(Feed.new);

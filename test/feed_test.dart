@@ -141,8 +141,11 @@ void main() {
       await loading;
       expect(state().problem, isNotNull);
       expect(state().pages!.all, hasLength(20));
-      unawaited(feed.loadMore());
-      expect(ann.requests, hasLength(2));
+      feed.retry();
+      expect(state().pages!.all, hasLength(20));
+      ann.requests.last.complete(range(80, 61));
+      await pumpEventQueue();
+      expect(numbers(state().pages!), down(100, 61));
     });
 
     test('the next member sees nothing of the last one', () async {
@@ -173,6 +176,13 @@ void main() {
       await pumpEventQueue();
       expect(numbers(state().pages!), [2, 1]);
       expect(state().problem, isNull);
+
+      // Also with posts on the screen: they would never change again.
+      ann.live.addError(FirebaseAuthException(code: 'unavailable'));
+      await pumpEventQueue();
+      expect(state().pages!.all, hasLength(2));
+      container.read(feedProvider.notifier).retry();
+      expect(state().pages, isNull);
     });
   });
 }
