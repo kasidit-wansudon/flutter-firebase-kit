@@ -114,6 +114,24 @@ void main() {
       expect(state().isLoading, isFalse);
     });
 
+    test('nothing is loaded behind the end', () async {
+      final ann = members['ann']!..live.add(range(5, 1));
+      await pumpEventQueue();
+      await container.read(feedProvider.notifier).loadMore();
+      expect(ann.requests, isEmpty);
+    });
+
+    test('a deleted post leaves the older pages as well', () async {
+      final ann = members['ann']!..live.add(range(100, 81));
+      await pumpEventQueue();
+      final feed = container.read(feedProvider.notifier);
+      final loading = feed.loadMore();
+      ann.requests.single.complete(range(80, 61));
+      await loading;
+      await feed.delete(post(70));
+      expect(numbers(state().pages!), down(100, 61)..remove(70));
+    });
+
     test('a failed page keeps the feed and can be tried again', () async {
       final ann = members['ann']!..live.add(range(100, 81));
       await pumpEventQueue();
@@ -175,6 +193,9 @@ class _FakePosts extends Fake implements Posts {
 
   @override
   Stream<List<Post>> newest() => live.stream;
+
+  @override
+  Future<void> delete(Post post) async {}
 
   @override
   Future<List<Post>> after(Post last) {

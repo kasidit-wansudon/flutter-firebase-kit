@@ -21,7 +21,9 @@ Future<void> main() async {
     await FirebaseStorage.instance.useStorageEmulator('localhost', 10256);
   }
   // Ten minutes unless told otherwise, and all that time without a message.
-  FirebaseStorage.instance.setMaxUploadRetryTime(const Duration(seconds: 30));
+  FirebaseStorage.instance
+    ..setMaxUploadRetryTime(const Duration(seconds: 30))
+    ..setMaxOperationRetryTime(const Duration(seconds: 30));
   runApp(const ProviderScope(child: KitApp()));
 }
 
@@ -32,18 +34,17 @@ class KitApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(userProvider);
     return MaterialApp(
+      // A key per member: signing out, perhaps in another tab, closes all the
+      // pages of the last one.
+      key: ValueKey(user.value?.uid),
       title: 'Firebase Kit',
       debugShowCheckedModeBanner: false,
       theme: _theme(),
-      // A key per member: pages of the last one do not stay open.
-      home: KeyedSubtree(
-        key: ValueKey(user.value?.uid),
-        child: user.when(
-          data: (user) =>
-              user == null ? const SignInPage() : FeedPage(uid: user.uid),
-          loading: () => const Scaffold(),
-          error: (_, _) => const SignInPage(),
-        ),
+      home: user.when(
+        data: (user) =>
+            user == null ? const SignInPage() : FeedPage(uid: user.uid),
+        loading: () => const Scaffold(),
+        error: (_, _) => const SignInPage(),
       ),
     );
   }

@@ -51,6 +51,10 @@ class _ComposePageState extends ConsumerState<ComposePage> {
     if (_title.text.trim().isEmpty) {
       return setState(() => _message = 'A post needs a title.');
     }
+    if (_title.text.length > Posts.maxTitle ||
+        _content.text.length > Posts.maxContent) {
+      return setState(() => _message = 'This is too long.');
+    }
     setState(() {
       _isBusy = true;
       _message = null;
@@ -71,6 +75,21 @@ class _ComposePageState extends ConsumerState<ComposePage> {
     }
   }
 
+  /// Not `maxLength`: that counts a letter with its marks as one, the rules do
+  /// not, and the server would refuse what the counter allows.
+  InputDecoration _limited(
+    String label,
+    TextEditingController controller,
+    int most,
+  ) {
+    final length = controller.text.length;
+    return InputDecoration(
+      labelText: label,
+      counterText: '$length/$most',
+      errorText: length > most ? 'Too long' : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('New post')),
@@ -82,18 +101,18 @@ class _ComposePageState extends ConsumerState<ComposePage> {
           children: [
             TextField(
               controller: _title,
-              maxLength: 120,
               enabled: !_isBusy,
-              decoration: const InputDecoration(labelText: 'Title'),
+              onChanged: (_) => setState(() {}),
+              decoration: _limited('Title', _title, Posts.maxTitle),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _content,
-              maxLength: 5000,
               minLines: 5,
               maxLines: 12,
               enabled: !_isBusy,
-              decoration: const InputDecoration(labelText: 'Text'),
+              onChanged: (_) => setState(() {}),
+              decoration: _limited('Text', _content, Posts.maxContent),
             ),
             const SizedBox(height: 8),
             Wrap(

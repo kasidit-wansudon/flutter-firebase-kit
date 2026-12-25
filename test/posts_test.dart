@@ -49,6 +49,21 @@ void main() {
     expect(file.contentType, 'image/png');
   });
 
+  test('when the second upload fails the first picture goes too', () async {
+    final failing = _FailingStorage();
+    await expectLater(
+      Posts(
+        firestore,
+        failing,
+        'ann',
+      ).publish(title: 'x', pictures: [png, png]),
+      throwsA(isA<FirebaseException>()),
+    );
+    final folder = failing.first!.substring(0, failing.first!.length - 2);
+    expect((await failing.ref(folder).listAll()).items, isEmpty);
+    expect(await posts.newest().first, isEmpty);
+  });
+
   test('a refused post leaves no pictures behind', () async {
     // The fake makes up the id, so this has to work for every document.
     final refusing = _RefusingFirestore();
@@ -116,6 +131,15 @@ void main() {
     expect([first.length, second.length, third.length], [20, 20, 5]);
     final all = [...first, ...second, ...third];
     expect({for (final p in all) p.id}, hasLength(45));
+  });
+
+  test('without a connection older posts are an error, not the end', () async {
+    await posts.publish(title: 'x');
+    final last = (await posts.newest().first).single;
+    await expectLater(
+      Posts(OfflineFirestore(), storage, 'ann').after(last),
+      throwsA(isA<FirebaseException>()),
+    );
   });
 
   test(
@@ -199,12 +223,30 @@ void main() {
   });
 }
 
+class _FailingStorage extends MockFirebaseStorage {
+  String? first;
+
+  @override
+  Reference ref([String? path]) {
+    if (path!.endsWith('/1')) return _StuckFile();
+    first = path;
+    return super.ref(path);
+  }
+}
+
 class _StuckStorage extends Fake implements FirebaseStorage {
   @override
   Reference ref([String? path]) => _StuckFile();
 }
 
 class _StuckFile extends Fake implements Reference {
+  @override
+  UploadTask putData(Uint8List data, [SettableMetadata? metadata]) =>
+      throw FirebaseException(
+        plugin: 'firebase_storage',
+        code: 'retry-limit-exceeded',
+      );
+
   @override
   Future<void> delete() => Future.error(
     FirebaseException(plugin: 'firebase_storage', code: 'object-not-found'),

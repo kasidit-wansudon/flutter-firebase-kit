@@ -47,9 +47,9 @@ void main() {
     expect((await profile('ann'))!['displayName'], 'Member');
 
     firestore = FakeFirebaseFirestore();
-    await account(name: 'x' * 59 + '👩‍🚀👩‍🚀').signInWithGoogle();
+    await account(name: 'x' * 54 + '👩‍🚀👩‍🚀').signInWithGoogle();
     final name = (await profile('ann'))!['displayName'] as String;
-    expect(name.runes, hasLength(60));
+    expect(name, 'x' * 54 + '👩‍🚀'); // 59, and half an astronaut is none
   });
 
   test('a profile that cannot be saved does not stop the sign-in', () async {

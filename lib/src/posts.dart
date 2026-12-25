@@ -70,6 +70,10 @@ class Posts {
   static const pageSize = 20;
   static const maxPictures = 4;
 
+  /// As in the rules, which count as `String.length` does. A Thai letter with
+  /// its vowel and tone mark is three.
+  static const maxTitle = 120, maxContent = 5000;
+
   final FirebaseFirestore _firestore;
   final FirebaseStorage _storage;
   final String uid;
@@ -88,8 +92,13 @@ class Posts {
       .snapshots(includeMetadataChanges: true)
       .map(_read);
 
+  /// Fails without a connection. By itself Firestore would answer from its
+  /// cache, with nothing, and that looks like the end of the feed.
   Future<List<Post>> after(Post last) async => _read(
-    await _newestFirst.startAfterDocument(last.snapshot!).limit(pageSize).get(),
+    await _newestFirst
+        .startAfterDocument(last.snapshot!)
+        .limit(pageSize)
+        .get(const GetOptions(source: Source.server)),
   );
 
   static List<Post> _read(QuerySnapshot<Map<String, dynamic>> page) => [

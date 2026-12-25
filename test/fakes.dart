@@ -4,7 +4,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A connection that is gone: Firestore keeps the write and never answers.
+/// A connection that is gone: Firestore keeps the write and never answers, and
+/// reads from its cache, unless the server is asked for.
 class OfflineFirestore extends Fake implements FirebaseFirestore {
   final answer = Completer<void>();
   final written = <Map<String, dynamic>>[];
@@ -23,6 +24,29 @@ class _Collection extends Fake
   @override
   DocumentReference<Map<String, dynamic>> doc([String? path]) =>
       _Document(_offline, path ?? 'p1');
+
+  @override
+  Query<Map<String, dynamic>> orderBy(
+    Object field, {
+    bool descending = false,
+  }) => this;
+  @override
+  Query<Map<String, dynamic>> startAfterDocument(DocumentSnapshot document) =>
+      this;
+  @override
+  Query<Map<String, dynamic>> limit(int limit) => this;
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([
+    GetOptions? options,
+  ]) async => options?.source == Source.server
+      ? throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')
+      : _EmptyCache();
+}
+
+class _EmptyCache extends Fake implements QuerySnapshot<Map<String, dynamic>> {
+  @override
+  final docs = const [];
 }
 
 class _Document extends Fake

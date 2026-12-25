@@ -1,3 +1,4 @@
+import 'package:characters/characters.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -71,11 +72,16 @@ class Account {
     }
   }
 
-  /// The rules allow 1 to 60 characters. Never fall back to the e-mail address
-  /// here, the profile is public.
+  /// The rules allow 1 to 60 and count as Dart does: an emoji is two. Never fall
+  /// back to the e-mail address here, the profile is public.
   static String _fit(String? name) {
     final text = (name ?? '').trim();
     if (text.isEmpty) return 'Member';
-    return String.fromCharCodes(text.runes.take(60)).trim();
+    final fitting = StringBuffer();
+    for (final character in text.characters) {
+      if (fitting.length + character.length > 60) break;
+      fitting.write(character);
+    }
+    return fitting.toString().trim();
   }
 }
