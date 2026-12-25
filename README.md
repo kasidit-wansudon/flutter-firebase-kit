@@ -12,7 +12,8 @@ Firebase emulators, so you can try all of it without a Firebase account.
 
 ## Quick start
 
-You need Flutter 3.47 or newer, Node.js 22 and Java 21 or newer (for the emulators).
+You need Flutter 3.47 or newer, and for the emulators Node.js 22 and Java 21 or newer.
+Below Node.js 24.12 `npm ci` prints a warning about one package; it works all the same.
 
 In the first terminal:
 
