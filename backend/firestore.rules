@@ -41,19 +41,17 @@ service cloud.firestore {
       return value is string && value.size() >= shortest && value.size() <= longest;
     }
 
-    // Rules have no loops, so four pictures are four lines.
+    // Otherwise a post could point at the file of somebody else. Rules have no
+    // loops, so four pictures are four lines. And no `matches` here: whoever
+    // writes a post chooses its id, and with an id like `x|.*` the pattern would
+    // fit every path.
     function ownPictures(images, postId) {
+      let folder = 'posts/' + request.auth.uid + '/' + postId + '/';
       return images is list && images.size() <= 4
-        && (images.size() < 1 || ownPicture(images[0], postId))
-        && (images.size() < 2 || ownPicture(images[1], postId))
-        && (images.size() < 3 || ownPicture(images[2], postId))
-        && (images.size() < 4 || ownPicture(images[3], postId));
-    }
-
-    // Otherwise a post could point at a file that somebody else can exchange.
-    function ownPicture(path, postId) {
-      return path is string
-        && path.matches('posts/' + request.auth.uid + '/' + postId + '/[0-9]');
+        && (images.size() < 1 || images[0] == folder + '0')
+        && (images.size() < 2 || images[1] == folder + '1')
+        && (images.size() < 3 || images[2] == folder + '2')
+        && (images.size() < 4 || images[3] == folder + '3');
     }
   }
 }

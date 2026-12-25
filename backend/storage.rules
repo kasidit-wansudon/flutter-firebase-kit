@@ -10,7 +10,7 @@ service firebase.storage {
       allow create: if request.auth != null
         && resource == null
         && request.auth.uid == uid
-        && number.matches('[0-9]')
+        && number.matches('[0-3]')
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
       allow delete: if request.auth != null && request.auth.uid == uid;

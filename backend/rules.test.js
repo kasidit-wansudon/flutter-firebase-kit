@@ -66,12 +66,16 @@ test('a post has the agreed form', async () => {
       images: ['posts/ann/p1/0', 'posts/ann/p1/1', 'posts/ann/p1/2', 'posts/bob/p1/3'],
     },
     'address from the web': { images: ['https://example.com/posts/ann/p1/0'] },
+    'one picture twice': { images: ['posts/ann/p1/0', 'posts/ann/p1/0'] },
   };
   for (const [name, changes] of Object.entries(wrong)) {
     await assertFails(write(ann, changes)).catch(() => {
       throw new Error(`was accepted: ${name}`);
     });
   }
+  // The writer chooses the id. It must not work as a pattern.
+  await assertFails(write(ann, { images: ['posts/bob/p1/0'] }, 'x|.*'));
+  await assertFails(write(ann, { images: ['posts/ann/p2/0'] }, 'p.'));
   await assertSucceeds(
     write(ann, { images: [0, 1, 2, 3].map((n) => `posts/ann/p1/${n}`), content: '' }),
   );
@@ -128,6 +132,7 @@ test('pictures: own folder, real type, limited size, never exchanged', async () 
   await assertFails(uploadBytes(at(ann, 'posts/bob/p1/0'), bytes, png));
   await assertFails(uploadBytes(at(stranger, 'posts/ann/p1/1'), bytes, png));
   await assertFails(uploadBytes(at(ann, 'posts/ann/p1/page'), bytes, png));
+  await assertFails(uploadBytes(at(ann, 'posts/ann/p1/4'), bytes, png));
   await assertFails(uploadBytes(at(ann, 'elsewhere/0'), bytes, png));
   for (const contentType of ['text/html', 'image/svg+xml']) {
     await assertFails(uploadBytes(at(ann, 'posts/ann/p1/2'), bytes, { contentType }));
